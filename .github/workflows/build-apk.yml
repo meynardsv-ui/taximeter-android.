@@ -17,6 +17,34 @@ jobs:
 
       - name: Unpack Android project
         run: unzip -o TaximeterAndroid-cloud-build.zip -d .
+        
+      - name: Fix Java and Kotlin versions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("TaximeterAndroid/app/build.gradle.kts")
+          s = p.read_text()
+
+          if "compileOptions" not in s:
+              head, sep, tail = s.rpartition("\n}")
+              if not sep:
+                  raise SystemExit("Не найден конец блока android")
+              s = head + """
+
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+          }
+          """
+              p.write_text(s)
+          PY
+
 
       - name: Set up Java
         uses: actions/setup-java@v4
